@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Wheel of Pound Town</title>
+<style>
+:root{--bg:#f6f3ff;--card:#fff;--tx:#1c1633;--mu:#6b6488;--ac:#7c3aed;--bd:#e3dcf7;--bar:#7c3aed;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14101f;--card:#1f1933;--tx:#f3efff;--mu:#a69fc4;--ac:#a78bfa;--bd:#352c55;--bar:#a78bfa}}
+:root[data-theme="dark"]{--bg:#14101f;--card:#1f1933;--tx:#f3efff;--mu:#a69fc4;--ac:#a78bfa;--bd:#352c55;--bar:#a78bfa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:460px;padding:18px 14px 40px}
+h1{margin:0;text-align:center;font-size:26px;letter-spacing:-.5px}
+.sub{text-align:center;color:var(--mu);margin:4px 0 14px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-top:14px}
+.wheelwrap{position:relative;width:100%;max-width:340px;margin:6px auto 0}
+canvas{width:100%;height:auto;display:block;transition:transform 5s cubic-bezier(.12,.7,.1,1)}
+.ptr{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:30px;filter:drop-shadow(0 2px 2px #0006);z-index:2}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font-weight:700}
+#spin{display:block;width:100%;max-width:340px;margin:14px auto 0;background:var(--ac);color:#fff;font-size:18px}
+#spin:disabled{opacity:.5;cursor:not-allowed}
+#res{text-align:center;font-size:20px;font-weight:800;min-height:30px;margin-top:10px}
+.pop{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+h2{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--mu)}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.nm{width:72px;font-weight:700}
+.tr{flex:1;height:14px;background:var(--bd);border-radius:8px;overflow:hidden}
+.fl{height:100%;background:var(--bar);border-radius:8px;transition:width .6s}
+.ct{width:22px;text-align:right;font-weight:800}
+.days{display:flex;gap:4px;justify-content:space-between;font-size:11px;text-align:center;color:var(--mu)}
+.days div{flex:1;background:var(--bd);border-radius:8px;padding:6px 2px;min-height:44px}
+.days b{display:block;color:var(--tx);font-size:12px;word-break:break-word}
+#pound{display:none;text-align:center;font-size:22px;font-weight:900;padding:16px;border-radius:16px;margin-top:14px;background:linear-gradient(135deg,#ef4444,#f59e0b);color:#fff}
+#share{width:100%;background:#5865f2;color:#fff;margin-top:14px}
+.hist{font-size:14px;color:var(--mu);margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mu);font-size:12px}td,th{padding:5px 4px;border-bottom:1px solid var(--bd)}
+textarea{width:100%;height:70px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px;font:12px monospace}
+.sm{background:var(--bd);color:var(--tx);padding:8px 12px;margin:6px 6px 0 0;font-size:14px}
+</style></head><body><main>
+<h1>🎡 Daily Wheel of Pound Town</h1>
+<div class="sub" id="date"></div>
+<div class="card">
+ <div class="wheelwrap"><div class="ptr">🔻</div><canvas id="w" width="680" height="680"></canvas></div>
+ <button id="spin">SPIN (one shot a day)</button>
+ <div id="res"></div>
+</div>
+<div id="pound"></div>
+<div class="card"><h2>This week’s board</h2><div id="board"></div></div>
+<div class="card"><h2>Daily log</h2><div class="days" id="days"></div></div>
+<div class="card" id="hc" style="display:none"><h2>Past weeks</h2><div id="hist"></div></div>
+<div class="card"><h2>Every day so far</h2><table><tr><th>Date</th><th>Landed on</th><th>Their count that week</th></tr><tbody id="full"></tbody></table></div>
+<div class="card"><h2>Backup</h2><textarea id="bx" placeholder="Tap Copy backup. To restore, paste a backup here and tap Restore."></textarea><button class="sm" id="bk">Copy backup</button><button class="sm" id="rs">Restore</button><span id="bs" class="hist"></span></div>
+<button id="share">📋 Copy for Discord</button>
+<div class="sub" style="margin-top:10px">Spins are saved on this device. Week ends Sunday; top name gets pounded 🍆</div>
+</main>
+<script>
+var N=["Kath","Kim","Mel","Bits","Peg","Julie","Lea Ann","Heather"],A=360/N.length,K="dailywheel_v1";
+var DN=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function monday(d){var m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));return m}
+var now=new Date(),today=ymd(now),wk=ymd(monday(now)),S;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.days)S={week:wk,days:{},hist:[]};
+function tally(days){var c={};N.forEach(function(n){c[n]=0});Object.keys(days).forEach(function(k){if(c[days[k]]!==undefined)c[days[k]]++});return c}
+function winners(c){var m=Math.max.apply(null,N.map(function(n){return c[n]}));return m>0?N.filter(function(n){return c[n]===m}):[]}
+S.hist=S.hist||[];
+function wkOf(k){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return ymd(monday(d))}
+function inWeek(w){var o={};Object.keys(S.days).forEach(function(k){if(wkOf(k)===w)o[k]=S.days[k]});return o}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+save();
+var cv=document.getElementById("w"),x=cv.getContext("2d"),R=340;
+function draw(){x.clearRect(0,0,680,680);x.translate(R,R);
+ N.forEach(function(n,i){var a0=(i*A-90)*Math.PI/180,a1=((i+1)*A-90)*Math.PI/180;
+  x.beginPath();x.moveTo(0,0);x.arc(0,0,R-6,a0,a1);x.closePath();x.fillStyle="hsl("+(i*45+265)%360+",70%,"+(i%2?48:58)+"%)";x.fill();x.strokeStyle="#fff";x.lineWidth=4;x.stroke();
+  x.save();x.rotate((a0+a1)/2);x.textAlign="right";x.fillStyle="#fff";x.font="bold 40px system-ui,sans-serif";x.shadowColor="#0008";x.shadowBlur=4;x.fillText(n,R-34,13);x.restore()});
+ x.beginPath();x.arc(0,0,34,0,7);x.fillStyle="#fff";x.fill();x.font="34px serif";x.textAlign="center";x.fillText("🍆",0,12);x.setTransform(1,0,0,1,0,0)}
+draw();
+function render(){
+ var c=tally(inWeek(wk)),mx=Math.max(1,Math.max.apply(null,N.map(function(n){return c[n]}))),w=winners(c);
+ document.getElementById("board").innerHTML=N.slice().sort(function(a,b){return c[b]-c[a]||N.indexOf(a)-N.indexOf(b)}).map(function(n){return '<div class="row"><div class="nm">'+(w.indexOf(n)>-1?"👑 ":"")+n+'</div><div class="tr"><div class="fl" style="width:'+c[n]/mx*100+'%"></div></div><div class="ct">'+c[n]+'</div></div>'}).join("");
+ var m=monday(now),h="";for(var i=0;i<7;i++){var d=new Date(m);d.setDate(m.getDate()+i);h+='<div>'+DN[i]+'<b>'+(S.days[ymd(d)]||"–")+'</b></div>'}
+ document.getElementById("days").innerHTML=h;
+ var sp=!!S.days[today],sun=now.getDay()===0,p=document.getElementById("pound");
+ document.getElementById("spin").disabled=sp;document.getElementById("spin").textContent=sp?"Come back tomorrow 👋":"SPIN (one shot a day)";
+ if(sp)document.getElementById("res").textContent="Today: "+S.days[today];
+ if(sun&&sp&&w.length){p.style.display="block";p.textContent="🍆 "+w.join(" & ")+" got POUNDED this week! 🍆"}else p.style.display="none";
+ var wks={};Object.keys(S.days).forEach(function(k){var w0=wkOf(k);(wks[w0]=wks[w0]||{})[k]=S.days[k]});
+ var past=S.hist.slice();Object.keys(wks).forEach(function(w0){if(w0<wk){var cc=tally(wks[w0]);past.push({week:w0,w:winners(cc),n:Math.max.apply(null,N.map(function(n){return cc[n]}))})}});
+ past.sort(function(a,b){return a.week<b.week?1:-1});
+ if(past.length){document.getElementById("hc").style.display="block";document.getElementById("hist").innerHTML=past.slice(0,8).map(function(r){return '<div class="hist">Week of '+r.week+': 🍆 '+(r.w.join(" & ")||"nobody")+' ('+r.n+')</div>'}).join("")}
+ var run={},rows=[];Object.keys(S.days).sort().forEach(function(k){var id=wkOf(k)+"|"+S.days[k];run[id]=(run[id]||0)+1;rows.push('<tr><td>'+k.slice(5)+'</td><td>'+S.days[k]+'</td><td>'+run[id]+'</td></tr>')});
+ document.getElementById("full").innerHTML=rows.reverse().join("")||'<tr><td colspan="3">No spins yet</td></tr>';
+}
+render();
+var spinning=false;
+document.getElementById("spin").onclick=function(){
+ if(spinning||S.days[today])return;spinning=true;this.disabled=true;
+ var i=Math.floor(Math.random()*N.length),j=(Math.random()-.5)*A*.7;
+ cv.style.transform="rotate("+(360*6+360-(i*A+A/2)+j)+"deg)";
+ setTimeout(function(){S.days[today]=N[i];save();spinning=false;
+  var r=document.getElementById("res");r.textContent="🎯 "+N[i]+"!";r.className="pop";render()},5200)};
+document.getElementById("share").onclick=function(){
+ var c=tally(inWeek(wk)),w=winners(c),mx=Math.max(1,Math.max.apply(null,N.map(function(n){return c[n]})));
+ var t="🎡 **Daily Wheel of Pound Town** — "+DN[(now.getDay()+6)%7]+"\n"+(S.days[today]?"Today it landed on **"+S.days[today]+"** 🎯\n":"")+"```\n"+
+  N.slice().sort(function(a,b){return c[b]-c[a]}).map(function(n){return (n+"        ").slice(0,8)+"🟪".repeat(c[n])+(c[n]?" ":"")+c[n]}).join("\n")+"\n```"+
+  (now.getDay()===0&&w.length?"\n🍆 **"+w.join(" & ")+" got POUNDED!** 🍆":"");
+ var b=this;function ok(){b.textContent="✅ Copied! Paste in Discord";setTimeout(function(){b.textContent="📋 Copy for Discord"},2000)}
+ try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
+ function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove();ok()}};
+document.getElementById("bk").onclick=function(){var t=JSON.stringify({days:S.days,hist:S.hist}),a=document.getElementById("bx");a.value=t;a.select();try{navigator.clipboard.writeText(t)}catch(e){try{document.execCommand("copy")}catch(e2){}}document.getElementById("bs").textContent="Backup ready"};
+document.getElementById("rs").onclick=function(){var s=document.getElementById("bs");try{var o=JSON.parse(document.getElementById("bx").value),n=0;Object.keys(o.days||{}).forEach(function(k){if(/^\d{4}-\d\d-\d\d$/.test(k)&&N.indexOf(o.days[k])>-1){S.days[k]=o.days[k];n++}});(o.hist||[]).forEach(function(h){if(h&&h.week&&!S.hist.some(function(x){return x.week===h.week}))S.hist.push(h)});save();render();s.textContent="Restored "+n+" days"}catch(e){s.textContent="That backup didn’t work"}};
+document.getElementById("date").textContent=now.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+</script></body></html>
