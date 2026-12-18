@@ -34,8 +34,6 @@ h2{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:1px;co
 #share{width:100%;background:#5865f2;color:#fff;margin-top:14px}
 .hist{font-size:14px;color:var(--mu);margin:4px 0}
 table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mu);font-size:12px}td,th{padding:5px 4px;border-bottom:1px solid var(--bd)}
-textarea{width:100%;height:70px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px;font:12px monospace}
-.sm{background:var(--bd);color:var(--tx);padding:8px 12px;margin:6px 6px 0 0;font-size:14px}
 </style></head><body><main>
 <h1>🎡 Daily Wheel of Pound Town</h1>
 <div class="sub" id="date"></div>
@@ -49,7 +47,6 @@ textarea{width:100%;height:70px;background:var(--bg);color:var(--tx);border:1px 
 <div class="card"><h2>Daily log</h2><div class="days" id="days"></div></div>
 <div class="card" id="hc" style="display:none"><h2>Past weeks</h2><div id="hist"></div></div>
 <div class="card"><h2>Every day so far</h2><table><tr><th>Date</th><th>Landed on</th><th>Their count that week</th></tr><tbody id="full"></tbody></table></div>
-<div class="card"><h2>Backup</h2><textarea id="bx" placeholder="Tap Copy backup. To restore, paste a backup here and tap Restore."></textarea><button class="sm" id="bk">Copy backup</button><button class="sm" id="rs">Restore</button><span id="bs" class="hist"></span></div>
 <button id="share">📋 Copy for Discord</button>
 <div class="sub" style="margin-top:10px">Spins are saved on this device. Week ends Sunday; top name gets pounded 🍆</div>
 </main>
@@ -108,7 +105,5 @@ document.getElementById("share").onclick=function(){
  var b=this;function ok(){b.textContent="✅ Copied! Paste in Discord";setTimeout(function(){b.textContent="📋 Copy for Discord"},2000)}
  try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
  function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove();ok()}};
-document.getElementById("bk").onclick=function(){var t=JSON.stringify({days:S.days,hist:S.hist}),a=document.getElementById("bx");a.value=t;a.select();try{navigator.clipboard.writeText(t)}catch(e){try{document.execCommand("copy")}catch(e2){}}document.getElementById("bs").textContent="Backup ready"};
-document.getElementById("rs").onclick=function(){var s=document.getElementById("bs");try{var o=JSON.parse(document.getElementById("bx").value),n=0;Object.keys(o.days||{}).forEach(function(k){if(/^\d{4}-\d\d-\d\d$/.test(k)&&N.indexOf(o.days[k])>-1){S.days[k]=o.days[k];n++}});(o.hist||[]).forEach(function(h){if(h&&h.week&&!S.hist.some(function(x){return x.week===h.week}))S.hist.push(h)});save();render();s.textContent="Restored "+n+" days"}catch(e){s.textContent="That backup didn’t work"}};
 document.getElementById("date").textContent=now.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
 </script></body></html>
